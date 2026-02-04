@@ -16,11 +16,7 @@ from lumancard.utils import (
 
 # Template for 0 card
 ZERO_CARD_TEMPLATE = """# 0 Global Index
-Global index for all core luman cards, entry point of thinking system.
-
-# Custom links
-[1]: Core AI research
-[2]: Job market analysis
+Global index for all core luman cards.
 """
 
 
