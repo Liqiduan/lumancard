@@ -36,7 +36,7 @@ def init() -> None:
 
 @main.command()
 @click.argument("card_id")
-@click.argument("title")
+@click.argument("title", default="")
 @click.option("-b", "--body", help="Card body content")
 @click.option(
     "-l",
