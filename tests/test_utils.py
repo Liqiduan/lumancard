@@ -110,19 +110,19 @@ class TestIsInitialized:
 class TestValidateLinkFormat:
     """Test validate_link_format function."""
 
-    def test_valid_link(self) -> None:
-        """Test valid link format."""
-        result = validate_link_format("1: Description")
+    def test_valid_link_with_brackets(self) -> None:
+        """Test valid link format with brackets."""
+        result = validate_link_format("[1]: Description")
         assert result == ("1", "Description")
 
     def test_valid_link_with_multiple_colons(self) -> None:
         """Test valid link with multiple colons in description."""
-        result = validate_link_format("1.1: This: has: colons")
+        result = validate_link_format("[1.1]: This: has: colons")
         assert result == ("1.1", "This: has: colons")
 
     def test_valid_link_with_spaces(self) -> None:
         """Test valid link with spaces."""
-        result = validate_link_format("2: Some description here")
+        result = validate_link_format("[2]: Some description here")
         assert result == ("2", "Some description here")
 
     def test_invalid_no_colon(self) -> None:
@@ -133,12 +133,12 @@ class TestValidateLinkFormat:
     def test_invalid_empty_id(self) -> None:
         """Test invalid link with empty ID."""
         with pytest.raises(InvalidLinkFormatError):
-            validate_link_format(": Description only")
+            validate_link_format("[]: Description only")
 
     def test_invalid_empty_description(self) -> None:
         """Test invalid link with empty description."""
         with pytest.raises(InvalidLinkFormatError):
-            validate_link_format("1:")
+            validate_link_format("[1]:")
 
 
 class TestParseCardHeader:

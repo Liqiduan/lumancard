@@ -100,7 +100,7 @@ def validate_link_format(link: str) -> tuple[str, str]:
     """Validate and parse link format.
 
     Args:
-        link: Link string in format "id: description"
+        link: Link string in format "[id]: description"
 
     Returns:
         Tuple of (card_id, description)
@@ -112,8 +112,14 @@ def validate_link_format(link: str) -> tuple[str, str]:
         raise InvalidLinkFormatError(link)
 
     parts = link.split(":", 1)
-    card_id = parts[0].strip()
+    card_id_part = parts[0].strip()
     description = parts[1].strip()
+
+    # Extract id from brackets if present
+    if card_id_part.startswith("[") and card_id_part.endswith("]"):
+        card_id = card_id_part[1:-1].strip()
+    else:
+        card_id = card_id_part
 
     if not card_id or not description:
         raise InvalidLinkFormatError(link)

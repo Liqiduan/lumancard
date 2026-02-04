@@ -80,7 +80,7 @@ class TestCreateCard:
     def test_create_card_with_links(self, isolated_cards: Path) -> None:
         """Test creating card with links."""
         card.init()
-        card.create_card("1", "Test Title", links=["0: Index", "2: Related"])
+        card.create_card("1", "Test Title", links=["[0]: Index", "[2]: Related"])
 
         card_path = isolated_cards / "lumancard_data" / "1" / "1.md"
         content = card_path.read_text()
@@ -205,7 +205,7 @@ class TestAppendToCard:
         """Test appending links."""
         card.init()
         card.create_card("1", "Test Title")
-        card.append_to_card("1", links=["2: Related card"])
+        card.append_to_card("1", links=["[2]: Related card"])
 
         result = card.get_card("1")
         assert "[2]: Related card" in result

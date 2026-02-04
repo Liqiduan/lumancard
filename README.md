@@ -31,7 +31,7 @@ pip install -e .
 lcard init
 
 # Create your first card
-lcard new 1 "AI Research" -b "Core research on AI technology" -l "0: Global index"
+lcard new 1 "AI Research" -b "Core research on AI technology" -l "[0]: Global index"
 
 # List all cards
 lcard ls
@@ -61,7 +61,7 @@ Create a new card.
 ```bash
 lcard new 1 "Card Title"
 lcard new 1 "Card Title" -b "Body content"
-lcard new 1 "Card Title" -l "2: Related card"
+lcard new 1 "Card Title" -l "[2]: Related card"
 lcard new 1.1 "Nested Card"  # Creates lumancard_data/1/1.1/1.1.md
 ```
 
@@ -90,7 +90,7 @@ Append content to an existing card.
 
 ```bash
 lcard append 1 -b "Additional content"
-lcard append 1 -l "2: Related topic"
+lcard append 1 -l "[2]: Related topic"
 ```
 
 ## Card Format

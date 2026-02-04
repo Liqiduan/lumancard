@@ -91,7 +91,7 @@ class TestNewCommand:
         runner.invoke(main, ["init"])
 
         result = runner.invoke(
-            main, ["new", "1", "Test Title", "-l", "0: Index", "-l", "2: Related"]
+            main, ["new", "1", "Test Title", "-l", "[0]: Index", "-l", "[2]: Related"]
         )
 
         assert result.exit_code == 0
@@ -237,7 +237,7 @@ class TestAppendCommand:
         runner.invoke(main, ["init"])
         runner.invoke(main, ["new", "1", "Test Title"])
 
-        result = runner.invoke(main, ["append", "1", "-l", "2: Related"])
+        result = runner.invoke(main, ["append", "1", "-l", "[2]: Related"])
 
         assert result.exit_code == 0
 
