@@ -58,6 +58,9 @@ Lumancard uses a hierarchical numbering system to organize knowledge:
 | **Branch** | Number with dot | `1.1`, `1.2` | Different topic directions |
 | **Sequence** | Letter suffix | `1a`, `1b` | Continuation of same topic |
 
+> **Sequence ID Compact**: Consecutive sequence cards with the same or inherited title are compressed.  
+> Example: `1a`, `1b`, `1d` with same/inherited title → `1a-b,d`
+
 ### Structure Example
 
 ```
@@ -81,6 +84,35 @@ lcard ls 1             # Show card 1 with its children
 # 1a-b: AI Research      (compressed sequence)
 # 1.1: LLM Applications  (branch)
 # 1.2: Computer Vision   (branch)
+```
+
+### Sequence Compression Rules
+
+When displaying sequence cards (suffixed with letters), consecutive cards with the **same or inherited** title are compressed:
+
+**Rule 1: Consecutive Compression**
+Cards with the same title are compressed using range notation:
+```
+1a, 1b, 1c with title "AI" → 1a-c: AI
+```
+
+**Rule 2: Inheritance**
+Cards without a title inherit the title from the **most recent card with an explicit title**:
+```
+1a: "AI"      → 1a: AI
+1b: (empty)   → inherits "AI"
+1c: (empty)   → inherits "AI"
+1d: "Agent"   → 1d: Agent
+1e: (empty)   → inherits "Agent"
+
+Result: 1a-c: AI
+        1d,e: Agent
+```
+
+**Rule 3: Non-Consecutive Cards**
+Cards with the same title but not consecutive are shown separately:
+```
+1a: AI, 1b: Agent, 1c: AI → 1a: AI, 1b: Agent, 1c: AI
 ```
 
 ## Commands
