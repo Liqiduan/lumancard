@@ -46,6 +46,43 @@ lcard append 1 -b "New findings about LLMs"
 lcard new 1.1 "LLM Applications" -b "Specific use cases"
 ```
 
+## Card Numbering System
+
+Lumancard uses a hierarchical numbering system to organize knowledge:
+
+### Relationship Types
+
+| Relation | Notation | Example | Description |
+|----------|----------|---------|-------------|
+| **Parent** | Base ID | `1` | Root card |
+| **Branch** | Number with dot | `1.1`, `1.2` | Different topic directions |
+| **Sequence** | Letter suffix | `1a`, `1b` | Continuation of same topic |
+
+### Structure Example
+
+```
+1                      # Parent card
+├── 1a                 # Sequence (continuation)
+├── 1b                 # Sequence (continuation)
+├── 1.1                # Branch (new topic)
+│   ├── 1.1a           # Sequence under 1.1
+│   ├── 1.1b           # Sequence under 1.1
+│   └── 1.1.1          # Deeper branch
+└── 1.2                # Another branch
+```
+
+### Viewing Hierarchy
+
+```bash
+lcard ls               # List all first-level cards
+lcard ls 1             # Show card 1 with its children
+# Output:
+# 1: AI Research
+# 1a-b: AI Research      (compressed sequence)
+# 1.1: LLM Applications  (branch)
+# 1.2: Computer Vision   (branch)
+```
+
 ## Commands
 
 ### `lcard init`
