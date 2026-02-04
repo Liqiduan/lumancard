@@ -137,3 +137,16 @@ lumancard/
 - Record key decisions and progress in doc/DEVELOP.md after each session
 - When returning after 3+ days of inactivity, read DEVELOP.md first before coding
 - Update DEVELOP.md timestamp after each development session
+
+### Testing and Development Environment
+- Use `workspace/` directory for manual CLI testing and development experiments
+- Do NOT use `/tmp` directory for testing - use project-local workspace instead
+- Clean up workspace after testing if needed: `rm -rf workspace/*`
+- Example workflow:
+  ```bash
+  cd workspace
+  lcard init
+  lcard new 1 "Test Card"
+  lcard ls
+  ```
+- Keep workspace/ in .gitignore (already configured)
