@@ -168,13 +168,17 @@ class TestListCards:
         assert result[0]["id"] == "0"
 
     def test_list_specific_card(self, isolated_cards: Path) -> None:
-        """Test listing specific card metadata."""
+        """Test listing subcards under a specific card."""
         card.init()
         card.create_card("1", "Test Card")
+        card.create_card("1.1", "Subcard 1.1")
+        card.create_card("1.2", "Subcard 1.2")
 
         result = card.list_cards("1")
 
-        assert result == {"id": "1", "title": "Test Card"}
+        assert len(result) == 2
+        assert result[0] == {"id": "1.1", "title": "Subcard 1.1"}
+        assert result[1] == {"id": "1.2", "title": "Subcard 1.2"}
 
     def test_list_nonexistent_card(self, isolated_cards: Path) -> None:
         """Test listing card that doesn't exist."""

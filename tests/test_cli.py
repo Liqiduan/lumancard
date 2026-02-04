@@ -186,14 +186,17 @@ class TestLsCommand:
         assert "0: Global Index" in result.output
 
     def test_ls_specific_card(self, runner: CliRunner, isolated_dir: Path) -> None:
-        """Test listing specific card metadata."""
+        """Test listing subcards under a specific card."""
         runner.invoke(main, ["init"])
         runner.invoke(main, ["new", "1", "Test Card"])
+        runner.invoke(main, ["new", "1.1", "Subcard 1.1"])
+        runner.invoke(main, ["new", "1.2", "Subcard 1.2"])
 
         result = runner.invoke(main, ["ls", "1"])
 
         assert result.exit_code == 0
-        assert "1: Test Card" in result.output
+        assert "1.1: Subcard 1.1" in result.output
+        assert "1.2: Subcard 1.2" in result.output
 
     def test_ls_nonexistent_card(self, runner: CliRunner, isolated_dir: Path) -> None:
         """Test listing card that doesn't exist."""

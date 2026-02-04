@@ -102,3 +102,45 @@ def list_first_level_dirs() -> list[str]:
             numeric_dirs.append(item.name)
 
     return sorted(numeric_dirs, key=lambda x: int(x))
+
+
+def list_subdirs(parent_id: str) -> list[str]:
+    """List all subdirectories under a specific card directory.
+
+    Args:
+        parent_id: Parent card ID (e.g., '1', '1.1')
+
+    Returns:
+        List of subdirectory names that are direct children of the parent.
+    """
+    root = get_root_dir()
+    parent_path = root
+
+    # Build path to parent directory
+    parts = parent_id.split(".")
+    for i, part in enumerate(parts):
+        level_id = ".".join(parts[: i + 1])
+        parent_path = parent_path / level_id
+
+    if not parent_path.exists():
+        return []
+
+    subdirs = []
+    for item in parent_path.iterdir():
+        if item.is_dir():
+            # Check if this is a direct child (e.g., for parent '1', match '1.1', '1.2', etc.)
+            dir_name = item.name
+            # The directory name should start with parent_id + "."
+            if dir_name.startswith(parent_id + "."):
+                subdirs.append(dir_name)
+
+    # Sort naturally: 1.1, 1.2, 1.10 (not 1.1, 1.10, 1.2)
+    def natural_sort_key(s: str) -> list:
+        import re
+
+        return [
+            int(text) if text.isdigit() else text.lower()
+            for text in re.split("([0-9]+)", s)
+        ]
+
+    return sorted(subdirs, key=natural_sort_key)

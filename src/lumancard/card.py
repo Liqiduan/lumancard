@@ -92,17 +92,17 @@ def get_card(card_id: str) -> str:
     return storage.read_card_file(card_path)
 
 
-def list_cards(card_id: str | None = None) -> list[dict] | dict:
+def list_cards(card_id: str | None = None) -> list[dict]:
     """List cards.
 
     If card_id is None, lists all first-level cards.
-    If card_id is provided, returns metadata for that specific card.
+    If card_id is provided, lists all subcards under that card.
 
     Args:
         card_id: Optional specific card ID
 
     Returns:
-        List of card dicts (id, title) or single card dict
+        List of card dicts (id, title)
 
     Raises:
         NotInitializedError: If lumancard is not initialized
@@ -129,15 +129,28 @@ def list_cards(card_id: str | None = None) -> list[dict] | dict:
 
         return cards
     else:
-        # Get specific card metadata
+        # List subcards under the specified card
+        # First verify the parent card exists
         card_path = id_to_path(card_id)
-        content = storage.read_card_file(card_path)
-        parsed = parse_card_header(content)
-
-        if parsed is None:
+        if not storage.card_exists(card_path):
             raise CardNotFoundError(card_id)
 
-        return {"id": parsed[0], "title": parsed[1]}
+        # Get subdirectories
+        subdirs = storage.list_subdirs(card_id)
+        cards = []
+
+        for subdir_id in subdirs:
+            try:
+                subcard_path = id_to_path(subdir_id)
+                content = storage.read_card_file(subcard_path)
+                parsed = parse_card_header(content)
+                if parsed:
+                    cards.append({"id": parsed[0], "title": parsed[1]})
+            except CardNotFoundError:
+                # Directory exists but no card file, skip
+                pass
+
+        return cards
 
 
 def append_to_card(
