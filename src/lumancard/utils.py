@@ -60,28 +60,26 @@ def id_to_path(card_id: str) -> Path:
     # Build directory structure progressively
     # For 1.1.1: path should be root/1/1.1/1.1.1/1.1.1.md
     # For 1.1a: path should be root/1/1.1/1.1a.md (parent is 1.1, not 1.1a)
+    # For 1a: path should be root/1/1a.md (parent is 1)
     current_path = root
+
+    # Check if this is a sequence card (ends with letter)
+    last_part = parts[-1]
+    if last_part and last_part[-1].isalpha():
+        # This is a sequence card (e.g., '1a', '1.1a')
+        # Parent is the base ID without the letter suffix
+        base_id = _get_base_id(card_id)
+        if base_id != card_id:
+            # Build path to parent directory
+            parent_parts = base_id.split(".")
+            for j in range(len(parent_parts)):
+                current_path = current_path / ".".join(parent_parts[: j + 1])
+            return current_path / f"{card_id}.md"
+
+    # Normal branching card
     for i in range(len(parts)):
-        # Build the cumulative ID for this level
         level_parts = parts[: i + 1]
         level_id = ".".join(level_parts)
-
-        # For the last level with letter suffix, use base ID for parent
-        if i == len(parts) - 1:
-            # Check if this is a suffix card (e.g., 1.1a)
-            last_part = parts[-1]
-            if last_part and last_part[-1].isalpha():
-                # This is a suffix card, parent is the base version
-                base_id = _get_base_id(card_id)
-                if base_id != card_id:
-                    # Parent directory is base_id's directory
-                    base_parts = base_id.split(".")
-                    if len(base_parts) > 1:
-                        parent_path = root
-                        for j in range(len(base_parts)):
-                            parent_path = parent_path / ".".join(base_parts[: j + 1])
-                        return parent_path / f"{card_id}.md"
-
         current_path = current_path / level_id
 
     return current_path / f"{card_id}.md"

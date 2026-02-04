@@ -121,14 +121,16 @@ def list_first_level_dirs() -> list[str]:
     return sorted(numeric_dirs, key=lambda x: int(x))
 
 
-def list_subdirs(parent_id: str) -> list[str]:
-    """List all subdirectories under a specific card directory.
+def list_children(parent_id: str) -> tuple[list[str], list[str]]:
+    """List all children (branches and sequences) under a specific card.
 
     Args:
         parent_id: Parent card ID (e.g., '1', '1.1')
 
     Returns:
-        List of subdirectory names that are direct children of the parent.
+        Tuple of (branch_ids, sequence_ids) where:
+        - branch_ids: List of branch card IDs (directories like 1.1, 1.2)
+        - sequence_ids: List of sequence card IDs (files like 1a, 1b)
     """
     root = get_root_dir()
     parent_path = root
@@ -140,18 +142,28 @@ def list_subdirs(parent_id: str) -> list[str]:
         parent_path = parent_path / level_id
 
     if not parent_path.exists():
-        return []
+        return ([], [])
 
-    subdirs = []
+    branches = []
+    sequences = []
+
     for item in parent_path.iterdir():
         if item.is_dir():
-            # Check if this is a direct child (e.g., for parent '1', match '1.1', '1.2', etc.)
+            # Check if this is a branch (starts with parent_id + ".")
             dir_name = item.name
-            # The directory name should start with parent_id + "."
             if dir_name.startswith(parent_id + "."):
-                subdirs.append(dir_name)
+                branches.append(dir_name)
+        elif item.is_file() and item.suffix == ".md":
+            # Check if this is a sequence card (file like 1a.md, 1b.md)
+            file_name = item.stem  # Remove .md extension
+            # Sequence cards start with parent_id and have letters
+            if file_name.startswith(parent_id) and file_name != parent_id:
+                # Check if the suffix has letters
+                suffix = file_name[len(parent_id) :]
+                if suffix and any(c.isalpha() for c in suffix):
+                    sequences.append(file_name)
 
-    # Sort naturally: 1.1, 1.2, 1.10 (not 1.1, 1.10, 1.2)
+    # Sort branches naturally
     def natural_sort_key(s: str) -> list:
         import re
 
@@ -160,4 +172,25 @@ def list_subdirs(parent_id: str) -> list[str]:
             for text in re.split("([0-9]+)", s)
         ]
 
-    return sorted(subdirs, key=natural_sort_key)
+    branches_sorted = sorted(branches, key=natural_sort_key)
+
+    # Sort sequences by letter suffix
+    def sequence_sort_key(s: str) -> str:
+        return s[len(parent_id) :]
+
+    sequences_sorted = sorted(sequences, key=sequence_sort_key)
+
+    return (branches_sorted, sequences_sorted)
+
+
+def list_subdirs(parent_id: str) -> list[str]:
+    """List all subdirectories under a specific card directory.
+
+    Args:
+        parent_id: Parent card ID (e.g., '1', '1.1')
+
+    Returns:
+        List of subdirectory names that are direct children of the parent.
+    """
+    branches, _ = list_children(parent_id)
+    return branches

@@ -67,6 +67,82 @@ def get(card_id: str) -> None:
         sys.exit(1)
 
 
+def _compress_sequence_cards(
+    parent_id: str, sequence_cards: list, parent_title: str
+) -> list:
+    """Compress sequence cards for display.
+
+    Groups consecutive cards with the same title, using compression notation.
+    Returns list of display strings.
+    """
+    if not sequence_cards:
+        return []
+
+    # Group cards by title
+    groups = []
+    current_group = {
+        "suffixes": [sequence_cards[0]["id"][len(parent_id) :]],
+        "title": sequence_cards[0]["title"] or parent_title,
+    }
+
+    for card in sequence_cards[1:]:
+        suffix = card["id"][len(parent_id) :]
+        title = card["title"] or parent_title
+
+        if title == current_group["title"]:
+            # Same title, add to current group
+            current_group["suffixes"].append(suffix)
+        else:
+            # Different title, start new group
+            groups.append(current_group)
+            current_group = {"suffixes": [suffix], "title": title}
+
+    groups.append(current_group)
+
+    # Format each group with compression
+    display_lines = []
+    for group in groups:
+        suffixes = group["suffixes"]
+        title = group["title"]
+
+        if len(suffixes) == 1:
+            # Single card
+            display_lines.append(f"{parent_id}{suffixes[0]}: {title}")
+        else:
+            # Multiple cards, compress
+            # Check if consecutive
+            compressed_ranges = []
+            range_start = suffixes[0]
+            range_end = suffixes[0]
+
+            for i in range(1, len(suffixes)):
+                # Check if consecutive (a->b, b->c, etc.)
+                prev_char = range_end[-1] if range_end else ""
+                curr_char = suffixes[i][-1] if suffixes[i] else ""
+
+                if curr_char and prev_char and ord(curr_char) == ord(prev_char) + 1:
+                    # Consecutive, extend range
+                    range_end = suffixes[i]
+                else:
+                    # Not consecutive, save current range
+                    if range_start == range_end:
+                        compressed_ranges.append(range_start)
+                    else:
+                        compressed_ranges.append(f"{range_start}-{range_end}")
+                    range_start = suffixes[i]
+                    range_end = suffixes[i]
+
+            # Add final range
+            if range_start == range_end:
+                compressed_ranges.append(range_start)
+            else:
+                compressed_ranges.append(f"{range_start}-{range_end}")
+
+            display_lines.append(f"{parent_id}{','.join(compressed_ranges)}: {title}")
+
+    return display_lines
+
+
 @main.command()
 @click.argument("card_id", required=False)
 def ls(card_id: str | None) -> None:
@@ -75,12 +151,30 @@ def ls(card_id: str | None) -> None:
         result = card.list_cards(card_id)
 
         if isinstance(result, list):
-            # List of cards
+            # List of cards (root level)
             for card_info in result:
                 click.echo(f"{card_info['id']}: {card_info['title']}")
         else:
-            # Single card
-            click.echo(f"{result['id']}: {result['title']}")
+            # Hierarchical structure with parent, sequence, and branches
+            parent = result["parent"]
+            sequence = result["sequence"]
+            branches = result["branches"]
+
+            # Display parent
+            click.echo(f"{parent['id']}: {parent['title']}")
+
+            # Display compressed sequence cards
+            if sequence:
+                compressed = _compress_sequence_cards(
+                    parent["id"], sequence, parent["title"]
+                )
+                for line in compressed:
+                    click.echo(line)
+
+            # Display branches
+            for branch in branches:
+                click.echo(f"{branch['id']}: {branch['title']}")
+
     except LumancardError as e:
         click.echo(f"Error: {e}", err=True)
         sys.exit(1)

@@ -93,17 +93,19 @@ def get_card(card_id: str) -> str:
     return storage.read_card_file(card_path)
 
 
-def list_cards(card_id: str | None = None) -> list[dict]:
+def list_cards(card_id: str | None = None) -> list[dict] | dict:
     """List cards.
 
     If card_id is None, lists all first-level cards.
-    If card_id is provided, lists all subcards under that card.
+    If card_id is provided, returns hierarchical structure with parent,
+    sequence cards, and branch cards.
 
     Args:
         card_id: Optional specific card ID
 
     Returns:
-        List of card dicts (id, title)
+        If card_id is None: List of card dicts (id, title)
+        If card_id is provided: Dict with 'parent', 'sequence', 'branches' keys
 
     Raises:
         NotInitializedError: If lumancard is not initialized
@@ -130,28 +132,51 @@ def list_cards(card_id: str | None = None) -> list[dict]:
 
         return cards
     else:
-        # List subcards under the specified card
-        # First verify the parent card exists
+        # List hierarchical structure under the specified card
+        # First verify the parent card exists and get its info
         card_path = id_to_path(card_id)
         if not storage.card_exists(card_path):
             raise CardNotFoundError(card_id)
 
-        # Get subdirectories
-        subdirs = storage.list_subdirs(card_id)
-        cards = []
+        parent_content = storage.read_card_file(card_path)
+        parent_parsed = parse_card_header(parent_content)
+        if parent_parsed is None:
+            raise CardNotFoundError(card_id)
 
-        for subdir_id in subdirs:
+        parent_card = {"id": parent_parsed[0], "title": parent_parsed[1]}
+
+        # Get all children (branches and sequences)
+        branch_ids, sequence_ids = storage.list_children(card_id)
+
+        # Load sequence cards
+        sequence_cards = []
+        for seq_id in sequence_ids:
             try:
-                subcard_path = id_to_path(subdir_id)
+                subcard_path = id_to_path(seq_id)
                 content = storage.read_card_file(subcard_path)
                 parsed = parse_card_header(content)
                 if parsed:
-                    cards.append({"id": parsed[0], "title": parsed[1]})
+                    sequence_cards.append({"id": parsed[0], "title": parsed[1]})
             except CardNotFoundError:
-                # Directory exists but no card file, skip
                 pass
 
-        return cards
+        # Load branch cards
+        branch_cards = []
+        for branch_id in branch_ids:
+            try:
+                subcard_path = id_to_path(branch_id)
+                content = storage.read_card_file(subcard_path)
+                parsed = parse_card_header(content)
+                if parsed:
+                    branch_cards.append({"id": parsed[0], "title": parsed[1]})
+            except CardNotFoundError:
+                pass
+
+        return {
+            "parent": parent_card,
+            "sequence": sequence_cards,
+            "branches": branch_cards,
+        }
 
 
 def _links_at_end(lines: list[str]) -> bool:

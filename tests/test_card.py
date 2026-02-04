@@ -176,9 +176,11 @@ class TestListCards:
 
         result = card.list_cards("1")
 
-        assert len(result) == 2
-        assert result[0] == {"id": "1.1", "title": "Subcard 1.1"}
-        assert result[1] == {"id": "1.2", "title": "Subcard 1.2"}
+        assert result["parent"] == {"id": "1", "title": "Test Card"}
+        assert len(result["sequence"]) == 0
+        assert len(result["branches"]) == 2
+        assert result["branches"][0] == {"id": "1.1", "title": "Subcard 1.1"}
+        assert result["branches"][1] == {"id": "1.2", "title": "Subcard 1.2"}
 
     def test_list_nonexistent_card(self, isolated_cards: Path) -> None:
         """Test listing card that doesn't exist."""
