@@ -162,8 +162,8 @@ def append_to_card(
 
     card_path = id_to_path(card_id)
 
-    # Verify card exists
-    storage.read_card_file(card_path)
+    # Read current content to check if it ends with newline
+    current_content = storage.read_card_file(card_path)
 
     # Build append content
     append_content = ""
@@ -177,4 +177,7 @@ def append_to_card(
             append_content += f"\n[{link_id}]: {link_desc}"
 
     if append_content:
+        # If file doesn't end with newline, add one before appending
+        if current_content and not current_content.endswith("\n"):
+            append_content = "\n" + append_content
         storage.append_to_card_file(card_path, append_content)
