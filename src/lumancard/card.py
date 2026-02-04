@@ -174,7 +174,7 @@ def append_to_card(
     if links:
         for link in links:
             link_id, link_desc = validate_link_format(link)
-            append_content += f"\n[{link_id}]: {link_desc}"
+            append_content += f"[{link_id}]: {link_desc}\n"
 
     if append_content:
         # If file doesn't end with newline, add one before appending
