@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import sys
+
 import click
 
 from lumancard import card
@@ -29,7 +31,7 @@ def init() -> None:
             click.echo("Successfully initialized lumancard root directory.")
     except LumancardError as e:
         click.echo(f"Error: {e}", err=True)
-        raise click.Exit(1)
+        sys.exit(1)
 
 
 @main.command()
@@ -50,7 +52,7 @@ def new(card_id: str, title: str, body: str | None, link: tuple[str, ...]) -> No
         click.echo(f"Successfully created card {card_id}.")
     except LumancardError as e:
         click.echo(f"Error: {e}", err=True)
-        raise click.Exit(1)
+        sys.exit(1)
 
 
 @main.command()
@@ -62,7 +64,7 @@ def get(card_id: str) -> None:
         click.echo(content)
     except LumancardError as e:
         click.echo(f"Error: {e}", err=True)
-        raise click.Exit(1)
+        sys.exit(1)
 
 
 @main.command()
@@ -81,7 +83,7 @@ def ls(card_id: str | None) -> None:
             click.echo(f"{result['id']}: {result['title']}")
     except LumancardError as e:
         click.echo(f"Error: {e}", err=True)
-        raise click.Exit(1)
+        sys.exit(1)
 
 
 @main.command()
@@ -98,7 +100,7 @@ def append(card_id: str, body: str | None, link: tuple[str, ...]) -> None:
         click.echo(f"Successfully appended to card {card_id}.")
     except LumancardError as e:
         click.echo(f"Error: {e}", err=True)
-        raise click.Exit(1)
+        sys.exit(1)
 
 
 if __name__ == "__main__":
