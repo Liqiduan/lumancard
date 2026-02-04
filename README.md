@@ -1,0 +1,158 @@
+# Lumancard
+
+A CLI tool for managing Luhmann-style knowledge cards (Zettelkasten method).
+
+## Features
+
+- **Pure file-driven**: No database, no dependencies, just Markdown files
+- **Hierarchical organization**: Support nested cards (1 → 1.1 → 1.1.1)
+- **Simple & fast**: Minimal overhead, maximum focus on content
+- **CLI-based**: Work from terminal, integrate with your workflow
+- **No lock-in**: Standard Markdown format, easily portable
+
+## Installation
+
+```bash
+pip install lumancard
+```
+
+Or install from source:
+
+```bash
+git clone <repository>
+cd lumancard
+pip install -e .
+```
+
+## Quick Start
+
+```bash
+# Initialize lumancard in current directory
+lcard init
+
+# Create your first card
+lcard new 1 "AI Research" -b "Core research on AI technology" -l "0: Global index"
+
+# List all cards
+lcard ls
+
+# View a card
+lcard get 1
+
+# Add more content
+lcard append 1 -b "New findings about LLMs"
+
+# Create a nested card
+lcard new 1.1 "LLM Applications" -b "Specific use cases"
+```
+
+## Commands
+
+### `lcard init`
+Initialize lumancard root directory and create the global index card (0).
+
+```bash
+lcard init
+```
+
+### `lcard new <id> <title>`
+Create a new card.
+
+```bash
+lcard new 1 "Card Title"
+lcard new 1 "Card Title" -b "Body content"
+lcard new 1 "Card Title" -l "2: Related card"
+lcard new 1.1 "Nested Card"  # Creates lumancard_data/1/1.1/1.1.md
+```
+
+Options:
+- `-b, --body`: Card body content
+- `-l, --link`: Link to another card (can be used multiple times)
+
+### `lcard get <id>`
+Display full content of a card.
+
+```bash
+lcard get 1
+lcard get 1.1
+```
+
+### `lcard ls [id]`
+List cards. Without arguments, lists all first-level cards. With card ID, shows metadata for that card.
+
+```bash
+lcard ls        # List all first-level cards
+lcard ls 1      # Show metadata for card 1
+```
+
+### `lcard append <id>`
+Append content to an existing card.
+
+```bash
+lcard append 1 -b "Additional content"
+lcard append 1 -l "2: Related topic"
+```
+
+## Card Format
+
+Cards are stored as Markdown files with a simple format:
+
+```markdown
+# {id} {title}
+{body content}
+
+[linked_id]: description
+```
+
+Example:
+```markdown
+# 1 AI Research
+Core research on AI technology and applications.
+
+Key findings:
+- LLMs are transformative
+- Agents are the future
+
+[0]: Global index
+[2]: Related to job market
+```
+
+## Directory Structure
+
+```
+lumancard_data/          # Root directory
+├── 0/                   # Global index
+│   └── 0.md
+├── 1/                   # First-level card
+│   ├── 1.md
+│   └── 1.1/             # Second-level card
+│       ├── 1.1.md
+│       └── 1.1a.md      # Suffix card (discussion continuation)
+└── 2/
+    └── 2.md
+```
+
+## Development
+
+```bash
+# Install development dependencies
+pip install -e ".[dev]"
+
+# Run tests
+pytest
+
+# Run tests with coverage
+pytest --cov=lumancard --cov-report=html
+
+# Linting
+flake8 src/lumancard/
+mypy src/lumancard/
+
+# Format code
+black src/ tests/
+isort src/ tests/
+```
+
+## License
+
+MIT License
