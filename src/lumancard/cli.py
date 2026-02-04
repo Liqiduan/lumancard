@@ -79,25 +79,32 @@ def _compress_sequence_cards(
         return []
 
     # Group cards by title
+    # Empty title cards inherit title from the most recent card with a title
     groups = []
-    current_group = {
-        "suffixes": [sequence_cards[0]["id"][len(parent_id) :]],
-        "title": sequence_cards[0]["title"] or parent_title,
-    }
+    current_group = None
+    last_title = parent_title
 
-    for card in sequence_cards[1:]:
+    for card in sequence_cards:
         suffix = card["id"][len(parent_id) :]
-        title = card["title"] or parent_title
+        title = card["title"] if card["title"] else last_title
 
-        if title == current_group["title"]:
+        if title != last_title and card["title"]:
+            # Title changed to a new explicit title, start new group
+            if current_group is not None:
+                groups.append(current_group)
+            current_group = {"suffixes": [suffix], "title": title}
+            last_title = title
+        elif current_group is None:
+            # First group
+            current_group = {"suffixes": [suffix], "title": title}
+            last_title = title
+        else:
             # Same title, add to current group
             current_group["suffixes"].append(suffix)
-        else:
-            # Different title, start new group
-            groups.append(current_group)
-            current_group = {"suffixes": [suffix], "title": title}
+            last_title = title
 
-    groups.append(current_group)
+    if current_group is not None:
+        groups.append(current_group)
 
     # Format each group with compression
     display_lines = []
