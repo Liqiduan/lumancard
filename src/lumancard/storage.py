@@ -73,6 +73,23 @@ def append_to_card_file(path: Path, content: str) -> None:
         f.write(content)
 
 
+def write_card_file(path: Path, content: str) -> None:
+    """Overwrite card file content.
+
+    Args:
+        path: Path to the card file.
+        content: New content to write.
+
+    Raises:
+        CardNotFoundError: If the card file doesn't exist.
+    """
+    if not path.exists():
+        card_id = path.stem
+        raise CardNotFoundError(card_id)
+
+    path.write_text(content, encoding="utf-8")
+
+
 def card_exists(path: Path) -> bool:
     """Check if a card file exists.
 

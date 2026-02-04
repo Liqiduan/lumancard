@@ -165,3 +165,30 @@ def parse_card_header(content: str) -> tuple[str, str] | None:
         return None
 
     return (card_id, title)
+
+
+def is_link_line(line: str) -> bool:
+    """Check if a line is a link format [id]: description.
+
+    Args:
+        line: A line of text from card content.
+
+    Returns:
+        True if the line matches link format [id]: description.
+
+    Examples:
+        >>> is_link_line("[1]: Description")
+        True
+        >>> is_link_line("[1.1]: Description")
+        True
+        >>> is_link_line("[1.1a]: Description")
+        True
+        >>> is_link_line("Body content")
+        False
+    """
+    import re
+
+    stripped = line.strip()
+    # Match [digits with optional dots and suffix]: description
+    pattern = r"^\[\d+(\.\d+)*[a-zA-Z]?\]:\s*.+"
+    return bool(re.match(pattern, stripped))

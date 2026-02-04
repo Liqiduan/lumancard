@@ -10,6 +10,7 @@ from lumancard.exceptions import (
 from lumancard.utils import (
     id_to_path,
     is_initialized,
+    is_link_line,
     parse_card_header,
     validate_link_format,
 )
@@ -153,6 +154,130 @@ def list_cards(card_id: str | None = None) -> list[dict]:
         return cards
 
 
+def _links_at_end(lines: list[str]) -> bool:
+    """Check if all link lines are at the end of the content.
+
+    Args:
+        lines: Content lines (excluding header).
+
+    Returns:
+        True if links are already at the end, False otherwise.
+    """
+    if not lines:
+        return True
+
+    # Find last non-empty line index
+    last_content_idx = len(lines) - 1
+    while last_content_idx >= 0 and not lines[last_content_idx].strip():
+        last_content_idx -= 1
+
+    if last_content_idx < 0:
+        return True
+
+    # Check if all lines from first link to end are links
+    in_link_section = False
+    for i in range(len(lines)):
+        line = lines[i]
+        if not line.strip():
+            continue
+
+        is_link = is_link_line(line)
+
+        if is_link:
+            in_link_section = True
+        elif in_link_section:
+            # Found non-link after link section started
+            return False
+
+    return True
+
+
+def _reorganize_card_content(
+    content: str,
+    new_body: str | None = None,
+    new_links: list[str] | None = None,
+) -> str:
+    """Reorganize card content to ensure links are at the end.
+
+    Args:
+        content: Current card content.
+        new_body: New body content to append (optional).
+        new_links: New links to append (optional).
+
+    Returns:
+        Reorganized content string.
+    """
+    lines = content.split("\n")
+
+    if not lines:
+        return content
+
+    # First line is header
+    header = lines[0]
+    remaining_lines = lines[1:]
+
+    # Check if links are already at end
+    links_at_end = _links_at_end(remaining_lines)
+
+    if links_at_end and not new_body:
+        # Links are at end and no new body, just append new links
+        body_lines = remaining_lines
+        link_lines = []
+
+        # Separate links from body
+        for i, line in enumerate(remaining_lines):
+            if is_link_line(line):
+                link_lines = remaining_lines[i:]
+                body_lines = remaining_lines[:i]
+                break
+
+        # Add new links
+        if new_links:
+            for link in new_links:
+                link_id, link_desc = validate_link_format(link)
+                link_lines.append(f"[{link_id}]: {link_desc}")
+
+        result_lines = [header]
+        result_lines.extend(body_lines)
+        result_lines.extend(link_lines)
+
+        # Remove trailing empty lines and add single newline
+        while result_lines and not result_lines[-1].strip():
+            result_lines.pop()
+
+        return "\n".join(result_lines) + "\n"
+    else:
+        # Need to reorganize: extract all links and place at end
+        body_lines = []
+        link_lines = []
+
+        for line in remaining_lines:
+            if is_link_line(line):
+                link_lines.append(line)
+            else:
+                body_lines.append(line)
+
+        # Remove trailing empty lines from body
+        while body_lines and not body_lines[-1].strip():
+            body_lines.pop()
+
+        # Add new body
+        if new_body:
+            body_lines.append(new_body)
+
+        # Add new links
+        if new_links:
+            for link in new_links:
+                link_id, link_desc = validate_link_format(link)
+                link_lines.append(f"[{link_id}]: {link_desc}")
+
+        result_lines = [header]
+        result_lines.extend(body_lines)
+        result_lines.extend(link_lines)
+
+        return "\n".join(result_lines) + "\n"
+
+
 def append_to_card(
     card_id: str,
     body: str | None = None,
@@ -175,22 +300,9 @@ def append_to_card(
 
     card_path = id_to_path(card_id)
 
-    # Read current content to check if it ends with newline
+    # Read current content
     current_content = storage.read_card_file(card_path)
 
-    # Build append content
-    append_content = ""
-
-    if body:
-        append_content += body
-
-    if links:
-        for link in links:
-            link_id, link_desc = validate_link_format(link)
-            append_content += f"[{link_id}]: {link_desc}\n"
-
-    if append_content:
-        # If file doesn't end with newline, add one before appending
-        if current_content and not current_content.endswith("\n"):
-            append_content = "\n" + append_content
-        storage.append_to_card_file(card_path, append_content)
+    # Reorganize content and rewrite entire file
+    new_content = _reorganize_card_content(current_content, body, links)
+    storage.write_card_file(card_path, new_content)
