@@ -8,6 +8,7 @@ import click
 
 from lumancard import card
 from lumancard.exceptions import LumancardError
+from lumancard.id_generator import generate_fork_id, generate_seq_id, generate_sub_id
 
 
 @click.group()
@@ -36,21 +37,75 @@ def init() -> None:
 
 @main.command()
 @click.argument("card_id")
-@click.argument("title", default="")
+@click.argument("title", required=False)
 @click.option("-b", "--body", help="Card body content")
+@click.option("-f", "--file", help="Read body content from file (cannot use with -b)")
 @click.option(
     "-l",
     "--link",
     multiple=True,
     help='Link to another card (format: "id: description")',
 )
-def new(card_id: str, title: str, body: str | None, link: tuple[str, ...]) -> None:
-    """Create a new luman card."""
+def new(
+    card_id: str, title: str | None, body: str | None, file: str | None, link: tuple[str, ...]
+) -> None:
+    """Create a new luman card.
+
+    If --file is provided without --title, the file content is used directly
+    as the card content.
+    """
+    from pathlib import Path
+
     try:
+        # Check -b and -f are not both provided
+        if body and file:
+            click.echo("Error: Cannot use both -b and -f. Choose one.", err=True)
+            sys.exit(1)
+
+        # Read body content from -b or -f
+        body_content = None
+        if file:
+            path = Path(file)
+            if not path.exists():
+                click.echo(f"Error: File not found: {file}", err=True)
+                sys.exit(1)
+            body_content = path.read_text(encoding="utf-8")
+        else:
+            body_content = body
+
+        # Initialize check
+        from lumancard.utils import is_initialized
+
+        if not is_initialized():
+            from lumancard.exceptions import NotInitializedError
+            raise NotInitializedError()
+
+        # Build links list
         links_list = list(link) if link else None
-        card.create_card(card_id, title, body=body, links=links_list)
+
+        if not title and body_content:
+            # No title provided, use file content directly as card content
+            from lumancard.utils import id_to_path
+            from lumancard import storage
+
+            card_path = id_to_path(card_id)
+            content = body_content
+            if links_list:
+                from lumancard.utils import validate_link_format
+
+                for link_str in links_list:
+                    link_id, link_desc = validate_link_format(link_str)
+                    content += f"\n[{link_id}]: {link_desc}"
+            storage.create_card_file(card_path, content)
+        else:
+            # Standard case with title
+            card.create_card(card_id, title or "", body=body_content, links=links_list)
+
         click.echo(f"Successfully created card {card_id}.")
     except LumancardError as e:
+        click.echo(f"Error: {e}", err=True)
+        sys.exit(1)
+    except FileNotFoundError as e:
         click.echo(f"Error: {e}", err=True)
         sys.exit(1)
 
@@ -65,6 +120,7 @@ def get(card_id: str) -> None:
     except LumancardError as e:
         click.echo(f"Error: {e}", err=True)
         sys.exit(1)
+
 
 
 def _compress_sequence_cards(
@@ -150,6 +206,7 @@ def _compress_sequence_cards(
     return display_lines
 
 
+
 @main.command()
 @click.argument("card_id", required=False)
 def ls(card_id: str | None) -> None:
@@ -200,6 +257,140 @@ def append(card_id: str, body: str | None, link: tuple[str, ...]) -> None:
         card.append_to_card(card_id, body=body, links=links_list)
         click.echo(f"Successfully appended to card {card_id}.")
     except LumancardError as e:
+        click.echo(f"Error: {e}", err=True)
+        sys.exit(1)
+
+
+
+def _create_with_body_or_file(
+    parent_id: str,
+    title: str,
+    body: str | None,
+    file: str | None,
+    link: tuple[str, ...],
+    generate_id_func,
+) -> None:
+    """Helper function to create card with -b or -f option."""
+    from pathlib import Path
+    from lumancard.utils import is_initialized
+    from lumancard.exceptions import NotInitializedError
+
+    # Check -b and -f are not both provided
+    if body and file:
+        click.echo("Error: Cannot use both -b and -f. Choose one.", err=True)
+        sys.exit(1)
+
+    # Read body content from -b or -f
+    body_content = None
+    if file:
+        path = Path(file)
+        if not path.exists():
+            click.echo(f"Error: File not found: {file}", err=True)
+            sys.exit(1)
+        body_content = path.read_text(encoding="utf-8")
+    else:
+        body_content = body
+
+    # Initialize check
+    if not is_initialized():
+        raise NotInitializedError()
+
+    # Generate new ID and create card
+    new_id = generate_id_func(parent_id)
+    links_list = list(link) if link else None
+    card.create_card(new_id, title, body=body_content, links=links_list)
+    click.echo(f"Successfully created card {new_id}.")
+
+
+@main.command()
+@click.argument("parent_id")
+@click.argument("title")
+@click.option("-b", "--body", help="Card body content")
+@click.option("-f", "--file", help="Read body content from file (cannot use with -b)")
+@click.option(
+    "-l",
+    "--link",
+    multiple=True,
+    help='Link to another card (format: "id: description")',
+)
+def fork(
+    parent_id: str, title: str, body: str | None, file: str | None, link: tuple[str, ...]
+) -> None:
+    """Create a branch card (fork) with auto-generated ID.
+
+    Creates a new branch under the parent card by incrementing the branch number.
+    Example: parent '1' with existing branches '1.1', '1.2' -> creates '1.3'
+    """
+    try:
+        _create_with_body_or_file(
+            parent_id, title, body, file, link, generate_fork_id
+        )
+    except LumancardError as e:
+        click.echo(f"Error: {e}", err=True)
+        sys.exit(1)
+    except FileNotFoundError as e:
+        click.echo(f"Error: {e}", err=True)
+        sys.exit(1)
+
+
+@main.command()
+@click.argument("parent_id")
+@click.argument("title")
+@click.option("-b", "--body", help="Card body content")
+@click.option("-f", "--file", help="Read body content from file (cannot use with -b)")
+@click.option(
+    "-l",
+    "--link",
+    multiple=True,
+    help='Link to another card (format: "id: description")',
+)
+def seq(
+    parent_id: str, title: str, body: str | None, file: str | None, link: tuple[str, ...]
+) -> None:
+    """Create a sequence card with auto-generated ID.
+
+    Creates a new sequence under the parent card by incrementing the letter suffix.
+    Example: parent '1' with existing sequences '1a', '1b' -> creates '1c'
+    """
+    try:
+        _create_with_body_or_file(
+            parent_id, title, body, file, link, generate_seq_id
+        )
+    except LumancardError as e:
+        click.echo(f"Error: {e}", err=True)
+        sys.exit(1)
+    except FileNotFoundError as e:
+        click.echo(f"Error: {e}", err=True)
+        sys.exit(1)
+
+
+@main.command()
+@click.argument("parent_id")
+@click.argument("title")
+@click.option("-b", "--body", help="Card body content")
+@click.option("-f", "--file", help="Read body content from file (cannot use with -b)")
+@click.option(
+    "-l",
+    "--link",
+    multiple=True,
+    help='Link to another card (format: "id: description")',
+)
+def sub(
+    parent_id: str, title: str, body: str | None, file: str | None, link: tuple[str, ...]
+) -> None:
+    """Create a sub-card with auto-generated ID.
+
+    Creates a new sub-card under the parent card by adding a level.
+    Example: parent '1' -> creates '1.1', parent '1.1' -> creates '1.1.1'
+    """
+    try:
+        _create_with_body_or_file(
+            parent_id, title, body, file, link, generate_sub_id
+        )
+    except LumancardError as e:
+        click.echo(f"Error: {e}", err=True)
+        sys.exit(1)
+    except FileNotFoundError as e:
         click.echo(f"Error: {e}", err=True)
         sys.exit(1)
 

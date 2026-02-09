@@ -125,7 +125,7 @@ lcard init
 ```
 
 ### `lcard new <id> <title>`
-Create a new card.
+Create a new luman card.
 
 ```bash
 lcard new 1 "Card Title"
@@ -137,6 +137,39 @@ lcard new 1.1 "Nested Card"  # Creates lumancard_data/1/1.1/1.1.md
 Options:
 - `-b, --body`: Card body content
 - `-l, --link`: Link to another card (can be used multiple times)
+
+### `lcard fork <parent_id> <title>`
+Create a branch card with auto-generated ID.
+
+Fork creates a new branch under the parent by incrementing the branch number.
+Example: parent '1' with existing branches '1.1', '1.2' -> creates '1.3'
+
+```bash
+lcard fork 1 "Related Topic"              # Creates 1.1, 1.2, etc.
+lcard fork 1.1 "Another Direction" -b "Content"
+```
+
+### `lcard seq <parent_id> <title>`
+Create a sequence card with auto-generated ID.
+
+Seq creates a new sequence under the parent by incrementing the letter suffix.
+Example: parent '1' with existing sequences '1a', '1b' -> creates '1c'
+
+```bash
+lcard seq 1 "Continuation"                # Creates 1a, 1b, 1c, etc.
+lcard seq 1.1 "More thoughts" -b "Content"
+```
+
+### `lcard sub <parent_id> <title>`
+Create a sub-card with auto-generated ID.
+
+Sub creates a new sub-card under the parent by adding a level.
+Example: parent '1' -> creates '1.1', parent '1.1' -> creates '1.1.1'
+
+```bash
+lcard sub 1 "Detailed Topic"              # Creates 1.1
+lcard sub 1.1 "More details" -b "Content" # Creates 1.1.1
+```
 
 ### `lcard get <id>`
 Display full content of a card.

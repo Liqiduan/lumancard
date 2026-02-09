@@ -190,3 +190,36 @@ def is_link_line(line: str) -> bool:
     # Match [digits with optional dots and suffix]: description
     pattern = r"^\[\d+(\.\d+)*[a-zA-Z]?\]:\s*.+"
     return bool(re.match(pattern, stripped))
+
+
+def read_body_content(body: str | None, file_path: str | None) -> str | None:
+    """Read body content from -b or -f option.
+
+    Validates that -b and -f are not both provided.
+    Reads content from file if file_path is provided,
+    otherwise returns the body content.
+
+    Args:
+        body: Body content from -b option
+        file_path: File path from -f option
+
+    Returns:
+        Body content string or None if neither provided
+
+    Raises:
+        click.UsageError: If both -b and -f are provided
+        FileNotFoundError: If the file doesn't exist
+        IOError: If there's an error reading the file
+    """
+    if body and file_path:
+        import click
+
+        raise click.UsageError("Cannot use both -b and -f. Choose one.")
+
+    if file_path:
+        path = Path(file_path)
+        if not path.exists():
+            raise FileNotFoundError(f"File not found: {file_path}")
+        return path.read_text(encoding="utf-8")
+
+    return body
